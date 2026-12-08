@@ -92,6 +92,20 @@ public/
 
    Open <http://localhost:3000>.
 
+## Deploy to Render
+
+This app needs a long-running server (Apify run polling) and a persistent disk
+to store uploads/jobs, so it is **not suitable for serverless platforms like
+Vercel**. `render.yaml` is included for one-click Blueprint deploys.
+
+1. Push this repository to GitHub.
+2. On [Render](https://render.com): **New → Blueprint**, pick this repo.
+3. When prompted, set `APIFY_TOKEN` (marked `sync: false`).
+4. Deploy. A persistent disk is mounted at `/var/data` (`DATA_DIR`).
+
+Alternatively create a **Web Service** with build `npm install`, start
+`node server/index.js`, and add a disk mounted at the `DATA_DIR` path.
+
 ## Workflow
 
 CSV Upload → Email Detection → Apify Connection → Balance Display →
