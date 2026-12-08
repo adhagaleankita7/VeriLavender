@@ -424,6 +424,26 @@ function setupUpload() {
   ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('dragover'); }));
   dz.addEventListener('drop', (e) => { const f = e.dataTransfer.files?.[0]; if (f) handleFile(f); });
   input.addEventListener('change', () => { const f = input.files?.[0]; if (f) handleFile(f); input.value = ''; });
+
+  // Upload mode tabs
+  $$('#modeTabs .mode-tab').forEach((tab) => {
+    tab.addEventListener('click', () => switchUploadMode(tab.dataset.mode));
+  });
+  $('#manualEmails').addEventListener('input', updateManualCount);
+  $('#startManualBtn').addEventListener('click', startManualVerification);
+}
+
+function switchUploadMode(mode) {
+  $$('#modeTabs .mode-tab').forEach((t) => t.classList.toggle('active', t.dataset.mode === mode));
+  $('#csvPanel').hidden = mode !== 'csv';
+  $('#manualPanel').hidden = mode !== 'manual';
+  $('#uploadResult').hidden = mode !== 'csv' || !state.upload;
+}
+
+function updateManualCount() {
+  const { emails, dupeCount } = parseManualEmails($('#manualEmails').value);
+  $('#manualCount').textContent = `${emails.length} email${emails.length === 1 ? '' : 's'}`;
+  $('#manualDupe').textContent = dupeCount > 0 ? `· ${dupeCount} duplicate${dupeCount === 1 ? '' : 's'} removed` : '';
 }
 
 async function handleFile(file) {
@@ -505,15 +525,56 @@ async function startVerification() {
   }
   if (!emails.length) { toast(`No valid emails found in "${column}".`, 'error'); return; }
 
-  const btn = $('#startVerifyBtn');
-  btn.disabled = true;
+  await beginVerification({
+    emails,
+    filename: state.upload.filename,
+    emailColumn: column,
+    rows: state.upload.rows,
+    columns: state.upload.columns,
+    btn: $('#startVerifyBtn'),
+  });
+}
+
+function parseManualEmails(text) {
+  const tokens = String(text || '').split(/[\s,;]+/);
+  const seen = new Set();
+  const valid = [];
+  let dupeCount = 0;
+  for (const token of tokens) {
+    const email = extractEmail(token);
+    if (!email) continue;
+    if (seen.has(email)) { dupeCount++; continue; }
+    seen.add(email);
+    valid.push(email);
+  }
+  return { emails: valid, dupeCount };
+}
+
+async function startManualVerification() {
+  if (!state.token) { toast('Add your Apify API key on the Dashboard first.', 'error'); switchView('dashboard'); return; }
+  const { emails } = parseManualEmails($('#manualEmails').value);
+  if (!emails.length) { toast('Paste at least one valid email address.', 'error'); return; }
+
+  const rows = emails.map((e) => ({ Email: e }));
+  await beginVerification({
+    emails,
+    filename: `manual-${emails.length}-emails`,
+    emailColumn: 'Email',
+    rows,
+    columns: ['Email'],
+    btn: $('#startManualBtn'),
+  });
+}
+
+async function beginVerification({ emails, filename, emailColumn, rows, columns, btn }) {
   const original = btn.innerHTML;
+  btn.disabled = true;
   btn.innerHTML = '<span class="spinner" style="border-top-color:#fff;border-color:rgba(255,255,255,0.3)"></span> Starting…';
 
   const job = {
     id: `job_${Date.now().toString(36)}`,
-    filename: state.upload.filename,
-    emailColumn: column,
+    filename,
+    emailColumn,
     createdAt: new Date().toISOString(),
     totalEmails: emails.length,
     status: 'starting',
@@ -531,8 +592,8 @@ async function startVerification() {
       consoleUrl: start.consoleUrl,
       status: 'running',
       emails,
-      rows: state.upload.rows,
-      columns: state.upload.columns,
+      rows,
+      columns,
       results: [],
     });
     upsertJob(stripJob(state.activeJob));

@@ -165,7 +165,18 @@
 
         <!-- Upload -->
         <section class="view" id="view-upload">
-          <div class="panel">
+          <div class="mode-tabs" id="modeTabs">
+            <button class="mode-tab active" data-mode="csv">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h8a2 2 0 0 0 2-2V7z"/><path d="M14 3v4h4"/><path d="M9 13h5M9 17h5"/></svg>
+              CSV File
+            </button>
+            <button class="mode-tab" data-mode="manual">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+              Paste Emails
+            </button>
+          </div>
+
+          <div class="panel" id="csvPanel">
             <div class="dropzone" id="dropzone">
               <input type="file" id="fileInput" accept=".csv,text/csv" hidden />
               <div class="dz-icon">
@@ -178,6 +189,28 @@
             <div class="upload-progress" id="uploadProgress" hidden>
               <div class="spinner"></div>
               <span>Parsing file…</span>
+            </div>
+          </div>
+
+          <div class="panel" id="manualPanel" hidden>
+            <div class="panel-head">
+              <div>
+                <h2>Paste email addresses</h2>
+                <span class="muted">One per line, or separated by comma / space / semicolon</span>
+              </div>
+            </div>
+            <textarea id="manualEmails" class="manual-input" spellcheck="false"
+              placeholder="alice@example.com&#10;bob@company.com&#10;carol@test.org"></textarea>
+            <div class="manual-meta">
+              <span id="manualCount">0 emails</span>
+              <span class="muted" id="manualDupe"></span>
+            </div>
+            <div class="actions-row">
+              <button class="btn btn-primary btn-lg" id="startManualBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+                Start Verification
+              </button>
+              <span class="muted">Validates the pasted addresses only — no file needed.</span>
             </div>
           </div>
 
