@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>VeriLavender — Apify Email Verification</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%238055B8'/%3E%3Cpath d='M9 10l7 13 7-13' fill='none' stroke='%23FAF8FF' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+</head>
+<body>
+  <div class="app">
+    <!-- Sidebar -->
+    <aside class="sidebar" id="sidebar">
+      <div class="brand">
+        <div class="brand-mark">V</div>
+        <div class="brand-text">
+          <span class="brand-name">VeriLavender</span>
+          <span class="brand-sub">Email Verification</span>
+        </div>
+      </div>
+
+      <nav class="nav">
+        <button class="nav-item" data-view="dashboard">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+          </span>
+          Dashboard
+        </button>
+        <button class="nav-item" data-view="upload">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+          </span>
+          Upload CSV
+        </button>
+        <button class="nav-item" data-view="verify">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 9.5C8 19.3 5 15.5 5 11V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+          </span>
+          Verification
+        </button>
+        <button class="nav-item" data-view="history">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7"/><path d="M3 4v5h5"/><path d="M12 8v4l3 2"/></svg>
+          </span>
+          History
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="side-status" id="sideStatus">
+          <span class="dot" data-state="unknown"></span>
+          <span id="sideStatusText">Checking Apify…</span>
+        </div>
+        <span class="version">v1.0.0</span>
+      </div>
+    </aside>
+
+    <!-- Main -->
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-btn menu-btn" id="menuBtn" aria-label="Menu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h16M4 12h16M4 18h16"/></svg>
+        </button>
+        <div class="topbar-title">
+          <h1 id="viewTitle">Dashboard</h1>
+          <p id="viewSub">Overview of your email verification activity</p>
+        </div>
+        <div class="topbar-actions">
+          <div class="conn-pill" id="connPill">
+            <span class="dot" data-state="unknown"></span>
+            <span id="connText">Apify: checking…</span>
+          </div>
+          <button class="btn btn-ghost" id="testConnBtn">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M13 2L4.5 13.5H11l-1 8.5L19 10.5h-6.5L13 2z"/></svg>
+            Test Connection
+          </button>
+        </div>
+      </header>
+
+      <div class="content">
+        <!-- Dashboard -->
+        <section class="view" id="view-dashboard">
+          <div class="balance-card" id="balanceCard">
+            <div class="balance-left">
+              <span class="balance-label">Apify Account Balance</span>
+              <div class="balance-value" id="balanceValue">—</div>
+              <span class="balance-meta" id="balanceMeta">Not loaded</span>
+            </div>
+            <div class="balance-right">
+              <div class="usage-bar"><span id="usageFill"></span></div>
+              <button class="btn btn-light" id="refreshBalanceBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+                Refresh
+              </button>
+            </div>
+          </div>
+
+          <div class="stat-grid">
+            <div class="stat-card" data-tone="purple">
+              <span class="stat-label">Total Emails Uploaded</span>
+              <span class="stat-value" id="statUploaded">0</span>
+              <span class="stat-hint">Across all uploads</span>
+            </div>
+            <div class="stat-card" data-tone="lavender">
+              <span class="stat-label">Total Verified</span>
+              <span class="stat-value" id="statVerified">0</span>
+              <span class="stat-hint">Processed by Actor</span>
+            </div>
+            <div class="stat-card" data-tone="valid">
+              <span class="stat-label">Valid Emails</span>
+              <span class="stat-value" id="statValid">0</span>
+              <span class="stat-hint">Deliverable</span>
+            </div>
+            <div class="stat-card" data-tone="invalid">
+              <span class="stat-label">Invalid Emails</span>
+              <span class="stat-value" id="statInvalid">0</span>
+              <span class="stat-hint">Undeliverable</span>
+            </div>
+            <div class="stat-card" data-tone="risky">
+              <span class="stat-label">Risky Emails</span>
+              <span class="stat-value" id="statRisky">0</span>
+              <span class="stat-hint">Catch-all / disposable</span>
+            </div>
+            <div class="stat-card" data-tone="unknown">
+              <span class="stat-label">Unknown Emails</span>
+              <span class="stat-value" id="statUnknown">0</span>
+              <span class="stat-hint">Unverified</span>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Recent Verification History</h2>
+              <button class="btn btn-light btn-sm" data-goto="history">View all</button>
+            </div>
+            <div class="table-wrap">
+              <table class="table" id="dashHistory">
+                <thead>
+                  <tr><th>File</th><th>Date</th><th>Emails</th><th>Status</th><th>Summary</th></tr>
+                </thead>
+                <tbody><tr><td colspan="5" class="empty">No verifications yet.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- Upload -->
+        <section class="view" id="view-upload">
+          <div class="panel">
+            <div class="dropzone" id="dropzone">
+              <input type="file" id="fileInput" accept=".csv,text/csv" hidden />
+              <div class="dz-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="M7 9l5-5 5 5"/><path d="M5 15v3a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3"/></svg>
+              </div>
+              <h3>Drop your CSV file here</h3>
+              <p>or click to browse — business lead files up to 40&nbsp;MB</p>
+              <button class="btn btn-primary" id="browseBtn">Choose CSV file</button>
+            </div>
+            <div class="upload-progress" id="uploadProgress" hidden>
+              <div class="spinner"></div>
+              <span>Parsing file…</span>
+            </div>
+          </div>
+
+          <div class="panel" id="uploadResult" hidden>
+            <div class="panel-head">
+              <h2>File ready</h2>
+              <span class="chip" id="uploadFileChip"></span>
+            </div>
+
+            <div class="meta-grid">
+              <div class="meta-item"><span>Total rows</span><strong id="metaRows">0</strong></div>
+              <div class="meta-item"><span>Detected email column</span><strong id="metaDetected">—</strong></div>
+              <div class="meta-item"><span>Valid email entries</span><strong id="metaValidEntries">0</strong></div>
+              <div class="meta-item"><span>Columns</span><strong id="metaColumns">0</strong></div>
+            </div>
+
+            <div class="field-row">
+              <label for="emailColumnSelect">Email column</label>
+              <select id="emailColumnSelect" class="select"></select>
+              <span class="field-hint" id="detectHint"></span>
+            </div>
+
+            <div class="preview-head">
+              <h3>Data preview</h3>
+              <span class="muted" id="previewNote"></span>
+            </div>
+            <div class="table-wrap">
+              <table class="table table-compact" id="previewTable">
+                <thead></thead><tbody></tbody>
+              </table>
+            </div>
+
+            <div class="actions-row">
+              <button class="btn btn-primary btn-lg" id="startVerifyBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>
+                Start Verification
+              </button>
+              <span class="muted" id="startHint">Emails are sent to the configured Apify Actor.</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Verification -->
+        <section class="view" id="view-verify">
+          <div class="panel" id="verifyEmpty">
+            <div class="empty-state">
+              <div class="empty-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.5-3 8.3-7 9.5C8 19.3 5 15.5 5 11V6l7-3z"/><path d="M9 12l2 2 4-4"/></svg>
+              </div>
+              <h3>No active verification</h3>
+              <p>Upload a CSV and start verification to see live progress here.</p>
+              <button class="btn btn-primary" data-goto="upload">Go to Upload</button>
+            </div>
+          </div>
+
+          <div class="panel" id="verifyPanel" hidden>
+            <div class="panel-head">
+              <div>
+                <h2 id="jobFile">Verification</h2>
+                <span class="job-status" id="jobStatus">—</span>
+              </div>
+              <div class="job-head-actions">
+                <button class="btn btn-light btn-sm" id="cancelJobBtn" hidden>Cancel</button>
+                <button class="btn btn-primary btn-sm" id="viewResultsBtn" hidden>View Results</button>
+              </div>
+            </div>
+
+            <div class="progress-block">
+              <div class="progress-top">
+                <span id="jobStage">Queued</span>
+                <span id="jobPercent">0%</span>
+              </div>
+              <div class="progress-bar"><span id="jobFill"></span></div>
+            </div>
+
+            <div class="progress-grid">
+              <div class="p-item"><span>Total</span><strong id="pTotal">0</strong></div>
+              <div class="p-item"><span>Processed</span><strong id="pProcessed">0</strong></div>
+              <div class="p-item"><span>Remaining</span><strong id="pRemaining">0</strong></div>
+              <div class="p-item tone-valid"><span>Valid</span><strong id="pValid">0</strong></div>
+              <div class="p-item tone-invalid"><span>Invalid</span><strong id="pInvalid">0</strong></div>
+              <div class="p-item tone-risky"><span>Risky</span><strong id="pRisky">0</strong></div>
+              <div class="p-item tone-unknown"><span>Unknown</span><strong id="pUnknown">0</strong></div>
+            </div>
+
+            <div class="alert" id="jobAlert" hidden></div>
+          </div>
+
+          <!-- Results -->
+          <div class="panel" id="resultsPanel" hidden>
+            <div class="panel-head">
+              <h2>Verification Results</h2>
+              <div class="export-group">
+                <button class="btn btn-light btn-sm" data-export="all">Complete CSV</button>
+                <button class="btn btn-light btn-sm" data-export="valid">Valid</button>
+                <button class="btn btn-light btn-sm" data-export="invalid">Invalid</button>
+                <button class="btn btn-light btn-sm" data-export="risky">Risky</button>
+              </div>
+            </div>
+
+            <div class="toolbar">
+              <div class="search-box">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+                <input type="text" id="resultSearch" placeholder="Search results…" />
+              </div>
+              <div class="filters" id="statusFilters">
+                <button class="filter-chip active" data-status="">All</button>
+                <button class="filter-chip" data-status="valid">Valid</button>
+                <button class="filter-chip" data-status="invalid">Invalid</button>
+                <button class="filter-chip" data-status="risky">Risky</button>
+                <button class="filter-chip" data-status="unknown">Unknown</button>
+              </div>
+            </div>
+
+            <div class="table-wrap table-scroll">
+              <table class="table" id="resultsTable">
+                <thead></thead><tbody></tbody>
+              </table>
+            </div>
+            <div class="pager" id="resultsPager"></div>
+          </div>
+        </section>
+
+        <!-- History -->
+        <section class="view" id="view-history">
+          <div class="panel">
+            <div class="panel-head">
+              <h2>Verification History</h2>
+              <button class="btn btn-light btn-sm" id="refreshHistoryBtn">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>
+                Refresh
+              </button>
+            </div>
+            <div class="table-wrap">
+              <table class="table" id="historyTable">
+                <thead>
+                  <tr><th>File</th><th>Date</th><th>Emails</th><th>Status</th><th>Summary</th><th>Downloads</th></tr>
+                </thead>
+                <tbody><tr><td colspan="6" class="empty">No verification jobs yet.</td></tr></tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+      </div>
+    </main>
+  </div>
+
+  <div class="toast-stack" id="toasts"></div>
+  <script src="/app.js"></script>
+</body>
+</html>
