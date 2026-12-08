@@ -2,7 +2,7 @@ import express from 'express';
 import multer from 'multer';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { config, isApifyConfigured } from './config.js';
+import { config, isApifyConfigured, setRuntimeApifyToken, getApifyTokenState } from './config.js';
 import { parseCsvBuffer, sendCsv } from './csv.js';
 import * as store from './store.js';
 import * as apify from './apify.js';
@@ -107,6 +107,44 @@ app.get('/api/config', async (_req, res) => {
     pollIntervalMs: config.pollIntervalMs,
   });
 });
+
+/* --------------------------- apify token ---------------------------- */
+
+// Reports whether a token is configured and where it came from — never the token itself.
+app.get('/api/apify/token', (_req, res) => {
+  const { source } = getApifyTokenState();
+  res.json({
+    configured: isApifyConfigured(),
+    source,
+  });
+});
+
+// Save a token from the dashboard. The token is stored server-side only and
+// is never returned in any response.
+app.put('/api/apify/token', asyncRoute(async (req, res) => {
+  const token = String(req.body?.token ?? '').trim();
+  if (!token) return res.status(400).json({ error: 'Enter an Apify API token.' });
+  if (!/^[A-Za-z0-9_-]{20,}$/.test(token)) {
+    return res.status(400).json({ error: 'That does not look like a valid Apify API token.' });
+  }
+
+  // Validate against Apify before persisting so bad tokens are not saved.
+  setRuntimeApifyToken(token);
+  const test = await apify.testConnection();
+  if (!test.connected) {
+    setRuntimeApifyToken('');
+    return res.status(400).json({ error: test.message || 'Could not validate the token with Apify.' });
+  }
+
+  await store.saveSettings({ apifyToken: token });
+  res.json({ configured: true, source: 'saved', user: test.user || null });
+}));
+
+app.delete('/api/apify/token', asyncRoute(async (_req, res) => {
+  setRuntimeApifyToken('');
+  await store.saveSettings({ apifyToken: null });
+  res.json({ configured: isApifyConfigured(), source: getApifyTokenState().source });
+}));
 
 /* ------------------------------ apify ------------------------------- */
 
@@ -361,11 +399,14 @@ app.use((err, req, res, _next) => {
 
 async function boot() {
   await store.initStore();
+  // A token saved from the dashboard takes precedence over the .env value.
+  const settings = await store.readSettings();
+  if (settings.apifyToken) setRuntimeApifyToken(settings.apifyToken);
   app.listen(config.port, () => {
     console.log(`VeriLavender running at http://localhost:${config.port}`);
     console.log(`Apify token: ${isApifyConfigured() ? 'configured' : 'NOT configured'}`);
     if (!isApifyConfigured()) {
-      console.warn('Set APIFY_TOKEN in .env to enable verification and balance.');
+      console.warn('Add an Apify token from the dashboard, or set APIFY_TOKEN in .env.');
     }
   });
 }

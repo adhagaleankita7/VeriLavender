@@ -226,6 +226,90 @@ async function checkConnection(manual = false) {
 }
 
 /* ------------------------------------------------------------------ */
+/* apify api key                                                      */
+/* ------------------------------------------------------------------ */
+
+async function loadKeyStatus() {
+  try {
+    const info = await api('/api/apify/token');
+    state.apifyConfigured = Boolean(info.configured);
+    const statusEl = $('#keyStatus');
+    const removeBtn = $('#removeKeyBtn');
+    const input = $('#apiKeyInput');
+    if (info.configured) {
+      const label = info.source === 'saved' ? 'Saved from dashboard' : 'Configured via .env';
+      statusEl.textContent = `Configured — ${label}`;
+      statusEl.classList.remove('muted');
+      removeBtn.hidden = false;
+      input.placeholder = '•••••••••••• (key saved)';
+    } else {
+      statusEl.textContent = 'Not configured';
+      statusEl.classList.add('muted');
+      removeBtn.hidden = true;
+      input.placeholder = 'apify_api_xxxxxxxxxxxxxxxxxxxx';
+    }
+  } catch {
+    /* ignore */
+  }
+}
+
+function showKeyAlert(message, type = 'error') {
+  const el = $('#keyAlert');
+  if (!message) { el.hidden = true; return; }
+  el.hidden = false;
+  el.className = `alert ${type === 'info' ? 'info' : ''}`.trim();
+  el.textContent = message;
+}
+
+async function saveApiKey() {
+  const input = $('#apiKeyInput');
+  const btn = $('#saveKeyBtn');
+  const token = input.value.trim();
+  showKeyAlert('');
+  if (!token) {
+    showKeyAlert('Enter your Apify API token first.');
+    return;
+  }
+  btn.disabled = true;
+  const original = btn.textContent;
+  btn.textContent = 'Validating…';
+  try {
+    const res = await api('/api/apify/token', {
+      method: 'PUT',
+      body: JSON.stringify({ token }),
+    });
+    input.value = '';
+    toast(`Key saved${res.user?.username ? ` (@${res.user.username})` : ''}.`, 'success');
+    await loadKeyStatus();
+    await checkConnection(false);
+    loadBalance();
+    loadDashboard();
+  } catch (err) {
+    showKeyAlert(err.message);
+  } finally {
+    btn.disabled = false;
+    btn.textContent = original;
+  }
+}
+
+async function removeApiKey() {
+  const btn = $('#removeKeyBtn');
+  btn.disabled = true;
+  try {
+    await api('/api/apify/token', { method: 'DELETE' });
+    toast('API key removed.', 'info');
+    showKeyAlert('');
+    await loadKeyStatus();
+    await checkConnection(false);
+    loadBalance();
+  } catch (err) {
+    showKeyAlert(err.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+/* ------------------------------------------------------------------ */
 /* upload                                                             */
 /* ------------------------------------------------------------------ */
 
@@ -625,6 +709,11 @@ function init() {
   });
   $('#refreshBalanceBtn').addEventListener('click', () => { loadBalance(); });
   $('#refreshHistoryBtn').addEventListener('click', loadHistory);
+  $('#saveKeyBtn').addEventListener('click', saveApiKey);
+  $('#removeKeyBtn').addEventListener('click', removeApiKey);
+  $('#apiKeyInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') saveApiKey();
+  });
   $('#cancelJobBtn').addEventListener('click', async () => {
     if (!state.activeJobId) return;
     try {
@@ -641,6 +730,7 @@ function init() {
   // restore most recent active job on load
   (async () => {
     await checkConnection(false);
+    await loadKeyStatus();
     loadDashboard();
     loadBalance();
     try {

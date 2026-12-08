@@ -1,0 +1,35 @@
+services:
+  - type: web
+    name: verilavender
+    runtime: node
+    plan: starter
+    buildCommand: npm install
+    startCommand: node server/index.js
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_VERSION
+        value: 20.11.1
+      - key: APIFY_TOKEN
+        sync: false
+      - key: APIFY_API_BASE_URL
+        value: https://api.apify.com/v2
+      - key: APIFY_ACTOR_ID
+        value: michael.g/email-verifier-validator
+      - key: APIFY_INPUT_EMAIL_FIELD
+        value: emails
+      - key: APIFY_INPUT_EMAIL_AS_STRING
+        value: "false"
+      - key: APIFY_MAX_EMAILS_PER_JOB
+        value: "250000"
+      - key: APIFY_RUN_TIMEOUT_SECS
+        value: "1800"
+      - key: POLL_INTERVAL_MS
+        value: "3000"
+      - key: MAX_UPLOAD_MB
+        value: "40"
+      - key: DATA_DIR
+        value: /var/data
+    disk:
+      name: verilavender-data
+      mountPath: /var/data
+      sizeGB: 1

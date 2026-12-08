@@ -8,9 +8,26 @@ function num(value, fallback) {
   return Number.isFinite(n) ? n : fallback;
 }
 
+const envApifyToken = (process.env.APIFY_TOKEN || '').trim();
+let runtimeApifyToken = '';
+
+// A token saved from the dashboard overrides the .env value at runtime.
+// It lives only in server memory / the settings file — never in responses.
+export function setRuntimeApifyToken(token) {
+  runtimeApifyToken = (token || '').trim();
+}
+
+export function getApifyTokenState() {
+  if (runtimeApifyToken) return { token: runtimeApifyToken, source: 'saved' };
+  if (envApifyToken) return { token: envApifyToken, source: 'env' };
+  return { token: '', source: null };
+}
+
 export const config = {
   port: num(process.env.PORT, 3000),
-  apifyToken: (process.env.APIFY_TOKEN || '').trim(),
+  get apifyToken() {
+    return getApifyTokenState().token;
+  },
   apifyBaseUrl: (process.env.APIFY_API_BASE_URL || 'https://api.apify.com/v2').replace(/\/+$/, ''),
   actorId: (process.env.APIFY_ACTOR_ID || 'michael.g/email-verifier-validator').trim(),
   emailField: (process.env.APIFY_INPUT_EMAIL_FIELD || 'emails').trim(),

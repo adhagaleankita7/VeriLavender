@@ -131,6 +131,22 @@
             </div>
           </div>
 
+          <div class="panel" id="keyPanel">
+            <div class="panel-head">
+              <div>
+                <h2>Apify API Key</h2>
+                <span class="muted" id="keyStatus">Not configured</span>
+              </div>
+            </div>
+            <p class="key-help">Paste your Apify API token. It is validated, then stored on the server only — never exposed to the browser.</p>
+            <div class="key-row">
+              <input type="password" id="apiKeyInput" class="text-input" placeholder="apify_api_xxxxxxxxxxxxxxxxxxxx" autocomplete="off" spellcheck="false" />
+              <button class="btn btn-primary" id="saveKeyBtn">Save Key</button>
+              <button class="btn btn-light" id="removeKeyBtn" hidden>Remove</button>
+            </div>
+            <div class="alert" id="keyAlert" hidden></div>
+          </div>
+
           <div class="panel">
             <div class="panel-head">
               <h2>Recent Verification History</h2>

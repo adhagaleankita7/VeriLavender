@@ -5,6 +5,7 @@ import { config } from './config.js';
 
 const jobsDir = path.join(config.dataDir, 'jobs');
 const uploadsDir = path.join(config.dataDir, 'uploads');
+const settingsFile = path.join(config.dataDir, 'settings.json');
 const indexFile = path.join(jobsDir, 'index.json');
 
 let indexLock = Promise.resolve();
@@ -161,4 +162,17 @@ export async function getDashboardStats() {
   // Verified = emails whose verification has actually been processed across jobs
   totals.totalVerified = jobs.reduce((sum, job) => sum + (job.summary?.processed || 0), 0);
   return totals;
+}
+
+/* ---------------- settings ---------------- */
+
+export async function readSettings() {
+  return (await readJson(settingsFile, {})) || {};
+}
+
+export async function saveSettings(patch) {
+  const current = await readSettings();
+  const next = { ...current, ...patch };
+  await writeJsonAtomic(settingsFile, next);
+  return next;
 }
