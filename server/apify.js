@@ -9,20 +9,25 @@ export class ApifyError extends Error {
   }
 }
 
-function authHeaders() {
-  if (!config.apifyToken) {
+function resolveToken(token) {
+  return (token || config.apifyToken || '').trim();
+}
+
+function authHeaders(token) {
+  const t = resolveToken(token);
+  if (!t) {
     throw new ApifyError(
-      'Apify API token is not configured. Add APIFY_TOKEN to your .env file on the server.',
+      'Apify API token is not configured. Add your token in the dashboard or set APIFY_TOKEN on the server.',
       { status: 503, type: 'not-configured' }
     );
   }
   return {
-    Authorization: `Bearer ${config.apifyToken}`,
+    Authorization: `Bearer ${t}`,
     'Content-Type': 'application/json',
   };
 }
 
-async function apifyFetch(path, { method = 'GET', body, timeoutMs = 30000 } = {}) {
+async function apifyFetch(path, { method = 'GET', body, timeoutMs = 30000, token } = {}) {
   const url = `${config.apifyBaseUrl}${path}`;
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -30,7 +35,7 @@ async function apifyFetch(path, { method = 'GET', body, timeoutMs = 30000 } = {}
   try {
     response = await fetch(url, {
       method,
-      headers: authHeaders(),
+      headers: authHeaders(token),
       body: body === undefined ? undefined : JSON.stringify(body),
       signal: controller.signal,
     });
@@ -72,16 +77,16 @@ export function actorPath(actorId) {
   return encodeURIComponent(actorId.trim().replace('/', '~'));
 }
 
-export async function testConnection() {
-  if (!isApifyConfigured()) {
+export async function testConnection(token) {
+  if (!resolveToken(token)) {
     return {
       configured: false,
       connected: false,
-      message: 'APIFY_TOKEN is not set in the server environment.',
+      message: 'No Apify API token is configured.',
     };
   }
   try {
-    const payload = await apifyFetch('/users/me', { timeoutMs: 15000 });
+    const payload = await apifyFetch('/users/me', { timeoutMs: 15000, token });
     const user = payload?.data || {};
     return {
       configured: true,
@@ -110,8 +115,8 @@ export async function testConnection() {
  * so the most accurate account-balance figure we can show is the remaining
  * monthly usage budget from GET /v2/users/me/limits.
  */
-export async function getAccountBalance() {
-  const payload = await apifyFetch('/users/me/limits', { timeoutMs: 20000 });
+export async function getAccountBalance(token) {
+  const payload = await apifyFetch('/users/me/limits', { timeoutMs: 20000, token });
   const data = payload?.data || {};
   const cycle = data.monthlyUsageCycle || {};
   const limits = data.limits || {};
@@ -134,7 +139,7 @@ export async function getAccountBalance() {
   };
 }
 
-export async function startActorRun({ emails, maxChargeUsd }) {
+export async function startActorRun({ emails, maxChargeUsd, token }) {
   const input = {};
   if (config.emailsAsString) {
     input[config.emailField] = emails.join('\n');
@@ -150,7 +155,7 @@ export async function startActorRun({ emails, maxChargeUsd }) {
 
   const payload = await apifyFetch(
     `/acts/${actorPath(config.actorId)}/runs?${params.toString()}`,
-    { method: 'POST', body: input, timeoutMs: 60000 }
+    { method: 'POST', body: input, timeoutMs: 60000, token }
   );
   const run = payload?.data;
   if (!run?.id) {
@@ -165,8 +170,11 @@ export async function startActorRun({ emails, maxChargeUsd }) {
   };
 }
 
-export async function getRun(runId) {
-  const payload = await apifyFetch(`/actor-runs/${encodeURIComponent(runId)}`, { timeoutMs: 20000 });
+export async function getRun(runId, token) {
+  const payload = await apifyFetch(`/actor-runs/${encodeURIComponent(runId)}`, {
+    timeoutMs: 20000,
+    token,
+  });
   const run = payload?.data || {};
   return {
     runId: run.id,
@@ -180,7 +188,7 @@ export async function getRun(runId) {
   };
 }
 
-export async function getDatasetItems(datasetId, { limit = 100000, offset = 0 } = {}) {
+export async function getDatasetItems(datasetId, { limit = 100000, offset = 0, token } = {}) {
   if (!datasetId) return [];
   const all = [];
   let skip = offset;
@@ -192,7 +200,7 @@ export async function getDatasetItems(datasetId, { limit = 100000, offset = 0 } 
     const take = Math.min(pageSize, remaining);
     const payload = await apifyFetch(
       `/datasets/${encodeURIComponent(datasetId)}/items?format=json&clean=1&offset=${skip}&limit=${take}`,
-      { timeoutMs: 60000 }
+      { timeoutMs: 60000, token }
     );
     const items = Array.isArray(payload) ? payload : Array.isArray(payload?.data?.items) ? payload.data.items : [];
     all.push(...items);
@@ -202,8 +210,8 @@ export async function getDatasetItems(datasetId, { limit = 100000, offset = 0 } 
   return all;
 }
 
-export async function getActorInfo() {
-  const payload = await apifyFetch(`/acts/${actorPath(config.actorId)}`, { timeoutMs: 15000 });
+export async function getActorInfo(token) {
+  const payload = await apifyFetch(`/acts/${actorPath(config.actorId)}`, { timeoutMs: 15000, token });
   const actor = payload?.data || {};
   return {
     id: actor.id || null,
@@ -213,3 +221,5 @@ export async function getActorInfo() {
     pricingModel: actor.pricingInfos?.[0]?.pricingModel || null,
   };
 }
+
+export { isApifyConfigured };

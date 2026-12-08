@@ -7,6 +7,7 @@ import { parseCsvBuffer, sendCsv } from './csv.js';
 import * as store from './store.js';
 import * as apify from './apify.js';
 import { startVerification, cancelJob, buildResultRows, rowsForExport, publicJob } from './verify.js';
+import { startJob, pollJob } from './verify-core.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const rootDir = path.resolve(__dirname, '..');
@@ -148,31 +149,86 @@ app.delete('/api/apify/token', asyncRoute(async (_req, res) => {
 
 /* ------------------------------ apify ------------------------------- */
 
-app.get('/api/apify/status', asyncRoute(async (_req, res) => {
-  const result = await apify.testConnection();
-  res.status(result.connected ? 200 : 200).json(result);
+app.get('/api/apify/status', asyncRoute(async (req, res) => {
+  const result = await apify.testConnection(req.query?.token || undefined);
+  res.status(200).json(result);
 }));
 
-app.post('/api/apify/test', asyncRoute(async (_req, res) => {
-  const result = await apify.testConnection();
+app.post('/api/apify/test', asyncRoute(async (req, res) => {
+  const result = await apify.testConnection(req.body?.token || undefined);
   res.json(result);
 }));
 
-app.get('/api/apify/balance', asyncRoute(async (_req, res) => {
-  if (!isApifyConfigured()) {
+app.get('/api/apify/balance', asyncRoute(async (req, res) => {
+  const token = req.query?.token || undefined;
+  if (!token && !isApifyConfigured()) {
     return res.status(503).json({
-      error: 'Apify is not configured. Set APIFY_TOKEN in the server .env file.',
+      error: 'No Apify token configured. Add your token in the dashboard.',
       type: 'not-configured',
     });
   }
   try {
-    const balance = await apify.getAccountBalance();
+    const balance = await apify.getAccountBalance(token);
     res.json(balance);
   } catch (err) {
     res.status(err.status && err.status >= 400 ? err.status : 502).json({
       error: err.message,
       type: err.type || 'error',
     });
+  }
+}));
+
+app.post('/api/apify/balance', asyncRoute(async (req, res) => {
+  const token = req.body?.token || undefined;
+  if (!token && !isApifyConfigured()) {
+    return res.status(503).json({
+      error: 'No Apify token configured. Add your token in the dashboard.',
+      type: 'not-configured',
+    });
+  }
+  try {
+    const balance = await apify.getAccountBalance(token);
+    res.json(balance);
+  } catch (err) {
+    res.status(err.status && err.status >= 400 ? err.status : 502).json({
+      error: err.message,
+      type: err.type || 'error',
+    });
+  }
+}));
+
+/* ------------------------- stateless verify ------------------------- */
+
+app.post('/api/verify/start', asyncRoute(async (req, res) => {
+  const token = req.body?.token || undefined;
+  if (!token && !isApifyConfigured()) {
+    return res.status(503).json({ error: 'No Apify token configured. Add your token in the dashboard.', type: 'not-configured' });
+  }
+  try {
+    const job = await startJob({ emails: req.body?.emails || [], token });
+    res.status(201).json(job);
+  } catch (err) {
+    res.status(err.statusCode || err.status || 500).json({ error: err.message });
+  }
+}));
+
+app.post('/api/verify/poll', asyncRoute(async (req, res) => {
+  const token = req.body?.token || undefined;
+  const body = req.body || {};
+  if (!token && !isApifyConfigured()) {
+    return res.status(503).json({ error: 'No Apify token configured.', type: 'not-configured' });
+  }
+  if (!body.runId) return res.status(400).json({ error: 'runId is required.' });
+  try {
+    const result = await pollJob({
+      runId: body.runId,
+      datasetId: body.datasetId || null,
+      emails: body.emails || [],
+      token,
+    });
+    res.json(result);
+  } catch (err) {
+    res.status(err.status && err.status >= 400 ? err.status : 502).json({ error: err.message });
   }
 }));
 
